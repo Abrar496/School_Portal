@@ -1194,25 +1194,28 @@ ${absentees.length > 0 ? absentees.map((x, i) => `${i + 1}. Roll ${x.roll} - ${x
     const nm = String(rawName || '').trim();
     const nmLow = nm.toLowerCase();
 
-    if (idUp === 'W1' || idUp === 'Y1_W1' || nmLow === '1st weekly test' || nmLow === 'weekly test 1') {
-      return { term: 'Before Mid-Term', title: '1st Weekly Test', order: 1 };
+    const is2ndYear = idUp.startsWith('Y2') || nmLow.includes('2nd year') || nmLow.includes('xii');
+    const yearPrefix = is2ndYear ? '2nd Year • ' : (idUp.startsWith('Y1') || nmLow.includes('1st year') || nmLow.includes('xi') ? '1st Year • ' : '');
+
+    if (idUp === 'W1' || idUp === 'Y1_W1' || idUp === 'Y2_W1' || nmLow.includes('1st weekly') || nmLow.includes('weekly test 1')) {
+      return { term: yearPrefix + 'Before Mid-Term', title: nm || '1st Weekly Test', order: is2ndYear ? 11 : 1, isWeekly: true };
     }
-    if (idUp === 'W2' || idUp === 'Y1_W2' || nmLow === '2nd weekly test' || nmLow === 'weekly test 2') {
-      return { term: 'Before Mid-Term', title: '2nd Weekly Test', order: 2 };
+    if (idUp === 'W2' || idUp === 'Y1_W2' || idUp === 'Y2_W2' || nmLow.includes('2nd weekly') || nmLow.includes('weekly test 2')) {
+      return { term: yearPrefix + 'Before Mid-Term', title: nm || '2nd Weekly Test', order: is2ndYear ? 12 : 2, isWeekly: true };
     }
     if (idUp === 'HY' || idUp === 'MT' || nmLow.includes('mid') || nmLow.includes('half yearly')) {
-      return { term: 'Mid-Term Examination', title: nm || 'Mid Term / Half Yearly', order: 3 };
+      return { term: yearPrefix + 'Mid-Term Examination', title: nm || 'Mid Term / Half Yearly', order: is2ndYear ? 13 : 3, isWeekly: false };
     }
-    if (idUp === 'Y2_W1' || idUp === 'W3' || (nmLow.includes('after') && nmLow.includes('1st'))) {
-      return { term: 'After Mid-Term', title: '1st Weekly Test (After Mid-Term)', order: 4 };
+    if (idUp === 'W3' || (nmLow.includes('after') && nmLow.includes('1st'))) {
+      return { term: yearPrefix + 'After Mid-Term', title: nm || '1st Weekly Test (After Mid-Term)', order: is2ndYear ? 14 : 4, isWeekly: true };
     }
-    if (idUp === 'Y2_W2' || idUp === 'W4' || (nmLow.includes('after') && nmLow.includes('2nd'))) {
-      return { term: 'After Mid-Term', title: '2nd Weekly Test (After Mid-Term)', order: 5 };
+    if (idUp === 'W4' || (nmLow.includes('after') && nmLow.includes('2nd'))) {
+      return { term: yearPrefix + 'After Mid-Term', title: nm || '2nd Weekly Test (After Mid-Term)', order: is2ndYear ? 15 : 5, isWeekly: true };
     }
-    if (idUp === 'AN' || nmLow.includes('annual') || nmLow.includes('final')) {
-      return { term: 'Annual Examination', title: nm || 'Annual Exam', order: 6 };
+    if (idUp === 'AN' || nmLow.includes('annual') || nmLow.includes('final') || nmLow.includes('test exam')) {
+      return { term: yearPrefix + 'Annual Examination', title: nm || 'Annual Exam', order: is2ndYear ? 16 : 6, isWeekly: false };
     }
-    return { term: 'Other Exams', title: nm || examId, order: 10 };
+    return { term: yearPrefix + 'Other Exams', title: nm || examId, order: 20, isWeekly: nmLow.includes('weekly') };
   }
 
   async function loadMarks() {
@@ -1236,16 +1239,23 @@ ${absentees.length > 0 ? absentees.map((x, i) => `${i + 1}. Roll ${x.roll} - ${x
               term: info.term,
               title: info.title,
               order: info.order,
+              isWeekly: info.isWeekly,
               subjects: {}
             };
           }
           const subjSpec = cfgE && cfgE.subjects ? cfgE.subjects[m.subject] : null;
+          const parts = m.parts || {};
+          const partFull = Number(parts.Full || parts.full || 0);
+          const partPass = Number(parts.Pass || parts.pass || 0);
+          const maxMark = partFull > 0 ? partFull : (subjSpec ? Number(subjSpec.total || 0) : (info.isWeekly ? 20 : 100));
+          const passMark = partPass > 0 ? partPass : (subjSpec && Number(subjSpec.pass) > 0 ? Number(subjSpec.pass) : (info.isWeekly ? 8 : 33));
+
           grouped[groupKey].subjects[m.subject] = {
             subject: m.subject,
-            parts: m.parts || {},
+            parts: parts,
             total: m.total,
-            passMark: subjSpec ? Number(subjSpec.pass || 0) : null,
-            maxMark: subjSpec ? Number(subjSpec.total || 0) : null
+            passMark: passMark,
+            maxMark: maxMark
           };
         });
 
@@ -1278,20 +1288,24 @@ ${absentees.length > 0 ? absentees.map((x, i) => `${i + 1}. Roll ${x.roll} - ${x
                     <thead>
                       <tr>
                         <th>Subject</th>
-                        <th>Breakdown</th>
+                        <th>Marks</th>
                         <th>Obtained</th>
                         <th>Status</th>
                       </tr>
                     </thead>
                     <tbody>
                       ${subjRows.map(item => {
-                        const partsEntries = Object.entries(item.parts || {});
-                        const partsStr = partsEntries.map(([k, v]) => `${k}: ${v}`).join(', ') || '-';
-                        const isAb = partsEntries.some(([k, v]) => String(v).toUpperCase() === 'AB');
-                        let statusHtml = '-';
+                        const allEntries = Object.entries(item.parts || {});
+                        const isAb = allEntries.some(([k, v]) => String(v).toUpperCase() === 'AB');
+                        const componentEntries = allEntries.filter(([k]) => !['Full', 'full', 'Pass', 'pass', 'Marks', 'marks'].includes(k));
+                        let marksDisplay = `${item.total} / ${item.maxMark}`;
+                        if (componentEntries.length > 0) {
+                          marksDisplay = componentEntries.map(([k, v]) => `${k}: ${v}`).join(', ');
+                        }
+                        let statusHtml = '';
                         if (isAb) {
                           statusHtml = '<span class="fail-tag">Absent</span>';
-                        } else if (item.passMark != null && item.passMark > 0) {
+                        } else {
                           statusHtml = Number(item.total) >= item.passMark
                             ? '<span class="pass-tag">Pass</span>'
                             : '<span class="fail-tag">Fail</span>';
@@ -1299,8 +1313,8 @@ ${absentees.length > 0 ? absentees.map((x, i) => `${i + 1}. Roll ${x.roll} - ${x
                         return `
                           <tr>
                             <td><strong>${escapeHtml(item.subject)}</strong></td>
-                            <td>${escapeHtml(partsStr)}</td>
-                            <td><strong>${item.total}</strong>${item.maxMark ? ' / ' + item.maxMark : ''}</td>
+                            <td>${escapeHtml(marksDisplay)}</td>
+                            <td><strong>${item.total}</strong></td>
                             <td>${statusHtml}</td>
                           </tr>
                         `;
