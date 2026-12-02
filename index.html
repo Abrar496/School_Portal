@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>School Portal - Homework, Attendance & Marks</title>
+  <style>
+    :root {
+      --primary: #5c4b8b;
+      --primary-hover: #4a3c72;
+      --primary-soft: #f3f0fa;
+      --bg: #f4f6f9;
+      --card-bg: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --warning: #b45309;
+      --warning-bg: #fef3c7;
+      --info: #1d4ed8;
+      --info-bg: #dbeafe;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif; }
+    body { background: var(--bg); color: var(--text); display: flex; justify-content: center; min-height: 100vh; padding: 12px; }
+    .container { width: 100%; max-width: 680px; margin: auto; }
+    .card { background: var(--card-bg); border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); padding: 20px; margin-bottom: 16px; border: 1px solid var(--border); }
+    h1 { font-size: 1.45rem; color: var(--primary); margin-bottom: 4px; text-align: center; }
+    p.subtitle { font-size: 0.88rem; color: var(--text-muted); text-align: center; margin-bottom: 18px; }
+    .role-switch { display: flex; background: #edf2f7; border-radius: 10px; padding: 4px; margin-bottom: 16px; }
+    .role-btn { flex: 1; padding: 9px; border: none; background: none; border-radius: 8px; font-weight: 700; font-size: 0.9rem; color: var(--text-muted); cursor: pointer; transition: 0.15s; }
+    .role-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .form-group { margin-bottom: 12px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; color: var(--text); }
+    input, select, textarea { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); font-size: 0.92rem; outline: none; transition: border-color 0.2s; background: #fff; }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+    button.btn { width: 100%; padding: 11px; background: var(--primary); color: #fff; border: none; border-radius: 10px; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+    button.btn:hover { background: var(--primary-hover); }
+    button.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .error-msg { background: #fff5f5; border: 1px solid #feb2b2; color: var(--danger); padding: 10px 14px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 14px; display: none; }
+    .loading { text-align: center; color: var(--text-muted); font-size: 0.9rem; margin: 10px 0; display: none; }
+
+    /* Main Navigation Tabs */
+    .tabs { display: flex; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px; flex-wrap: wrap; }
+    .tab-btn { flex: 1; min-width: 100px; padding: 9px 10px; border: none; background: #f1f5f9; font-weight: 700; font-size: 0.86rem; color: var(--text-muted); border-radius: 9px; cursor: pointer; transition: 0.15s; }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+
+    .content-pane { display: none; }
+    .content-pane.active { display: block; }
+
+    /* Push-Button Filter Bar (On Top!) */
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .push-pill { padding: 7px 13px; border-radius: 20px; border: 1px solid var(--border); background: #fff; font-size: 0.82rem; font-weight: 700; color: var(--text-muted); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: 0.15s; }
+    .push-pill:hover { border-color: var(--primary); color: var(--primary); }
+    .push-pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .push-pill.overdue-pill.active { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .push-pill.today-pill.active { background: var(--success); border-color: var(--success); color: #fff; }
+    .pill-count { background: rgba(0,0,0,0.1); padding: 1px 6px; border-radius: 10px; font-size: 0.72rem; }
+    .push-pill.active .pill-count { background: rgba(255,255,255,0.25); color: #fff; }
+
+    /* Subject Push-Button Bar */
+    .subject-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; padding: 8px 10px; background: #f8fafc; border-radius: 12px; border: 1px solid var(--border); }
+    .subj-btn { padding: 5px 11px; border-radius: 8px; border: 1px solid var(--border); background: #fff; font-size: 0.78rem; font-weight: 600; color: var(--text); cursor: pointer; transition: 0.15s; }
+    .subj-btn:hover { border-color: var(--primary); }
+    .subj-btn.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: 700; }
+
+    /* Badges */
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; vertical-align: middle; }
+    .badge-hw { background: var(--warning-bg); color: var(--warning); }
+    .badge-notice { background: var(--info-bg); color: var(--info); }
+    .badge-followup { background: #e9d8fd; color: #553c9a; }
+    .badge-today { background: var(--success-bg); color: var(--success); }
+    .badge-due-soon { background: #fef3c7; color: #b45309; }
+    .badge-overdue { background: var(--danger-bg); color: var(--danger); }
+
+    /* Collapsible Composer Box */
+    .composer-card { border: 1px solid #d6bcfa; border-radius: 12px; margin-bottom: 14px; background: #faf8ff; overflow: hidden; }
+    .composer-toggle-btn { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 11px 14px; background: var(--primary-soft); border: none; cursor: pointer; font-size: 0.9rem; font-weight: 700; color: var(--primary); }
+    .composer-inner { padding: 14px; border-top: 1px solid #e9d8fd; }
+    .composer-inner.hidden { display: none; }
+
+    /* Notice / HW Card with Prominent Date Front-Badge */
+    .notice-item { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; background: #fff; display: flex; gap: 12px; align-items: flex-start; transition: border-color 0.15s; }
+    .notice-item.is-overdue { border-left: 4px solid var(--danger); background: #fffafa; }
+    .notice-item.is-today { border-left: 4px solid var(--success); }
+    .date-box { flex-shrink: 0; width: 54px; text-align: center; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 6px 4px; }
+    .date-box .d-day { font-size: 1.15rem; font-weight: 800; color: var(--primary); line-height: 1.1; }
+    .date-box .d-mon { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+    .date-box .d-yr { font-size: 0.62rem; color: var(--text-muted); }
+    .notice-main { flex: 1; min-width: 0; }
+    .notice-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 5px; }
+    .notice-title { font-weight: 700; font-size: 0.96rem; color: var(--text); word-break: break-word; }
+    .notice-actions { display: flex; gap: 5px; flex-shrink: 0; }
+    .action-btn { padding: 4px 8px; font-size: 0.74rem; font-weight: 600; border-radius: 6px; border: 1px solid var(--border); background: #f8fafc; cursor: pointer; color: var(--text); }
+    .action-btn.edit:hover { border-color: var(--primary); color: var(--primary); }
+    .action-btn.del:hover { border-color: var(--danger); color: var(--danger); }
+    .notice-meta { font-size: 0.77rem; color: var(--text-muted); margin-bottom: 6px; line-height: 1.55; }
+    .notice-body { font-size: 0.9rem; line-height: 1.45; white-space: pre-line; color: #334155; }
+
+    /* Today Banner & Stats */
+    .today-banner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: var(--primary-soft); border: 1px solid #d6bcfa; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
+    .today-clock { font-size: 0.84rem; color: var(--primary); font-weight: 700; }
+    .today-status-pill { padding: 5px 12px; border-radius: 20px; font-size: 0.82rem; font-weight: 700; }
+
+    .section-label { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin: 12px 0 8px; }
+    .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    .stat-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px 6px; text-align: center; }
+    .stat-val { font-size: 1.15rem; font-weight: 800; color: var(--primary); }
+    .stat-lbl { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; font-weight: 600; }
+
+    /* Teacher Daily Summary & Absent Copy/Share Box */
+    .summary-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
+    .summary-text { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 10px; white-space: pre-wrap; color: var(--text); margin: 8px 0; line-height: 1.45; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .mini-btn { flex: 1; min-width: 110px; padding: 9px 12px; border-radius: 9px; border: 1px solid var(--border); background: #fff; font-size: 0.83rem; font-weight: 700; cursor: pointer; color: var(--text); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .mini-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .mini-btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .mini-btn.primary:hover { background: var(--primary-hover); }
+    .mini-btn.success { background: var(--success); color: #fff; border-color: var(--success); }
+
+    /* Take Present Roster Rows */
+    .roster-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 6px; background: #fff; gap: 8px; }
+    .roster-info { min-width: 0; flex: 1; }
+    .roster-roll { font-weight: 800; color: var(--primary); margin-right: 6px; }
+    .roster-name { font-weight: 600; font-size: 0.9rem; }
+    .pal-group { display: flex; gap: 4px; flex-shrink: 0; }
+    .pal-btn { width: 34px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: #f8fafc; font-weight: 800; font-size: 0.82rem; cursor: pointer; color: var(--text-muted); }
+    .pal-btn.sel-P { background: var(--success); color: #fff; border-color: var(--success); }
+    .pal-btn.sel-A { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .pal-btn.sel-L { background: var(--warning); color: #fff; border-color: var(--warning); }
+
+    /* Collapsible Cards */
+    .collapse-card { border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px; background: #fff; overflow: hidden; }
+    .collapse-btn { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: #f8fafc; border: none; cursor: pointer; text-align: left; font-size: 0.9rem; font-weight: 700; color: var(--text); }
+    .collapse-btn:hover { background: #f1f5f9; }
+    .collapse-btn .meta-right { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
+    .collapse-body { padding: 12px 14px; border-top: 1px solid var(--border); }
+    .collapse-body.hidden { display: none; }
+    .chevron { display: inline-block; transition: transform 0.2s; font-size: 0.8rem; }
+    .chevron.open { transform: rotate(180deg); }
+
+    .day-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+    .day-pill { width: 28px; height: 28px; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: 700; }
+    .day-P { background: var(--success-bg); color: var(--success); }
+    .day-A { background: var(--danger-bg); color: var(--danger); }
+    .day-L { background: var(--warning-bg); color: var(--warning); }
+    .day-off { background: #edf2f7; color: #a0aec0; }
+    .day-today { outline: 2px solid var(--primary); }
+
+
+    /* Creator Identity Badge & Footer */
+    .creator-card { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .creator-left { display: flex; align-items: center; gap: 12px; }
+    .creator-avatar { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary); background: var(--primary-soft); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--primary); font-size: 1.1rem; flex-shrink: 0; overflow: hidden; }
+    .creator-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .creator-label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); }
+    .creator-name { font-size: 0.95rem; font-weight: 800; color: var(--primary); }
+    .creator-role { font-size: 0.78rem; color: var(--text-muted); }
+
+    /* Marks Table */
+    .term-header { font-size: 0.82rem; font-weight: 700; color: var(--primary); background: var(--primary-soft); padding: 7px 12px; border-radius: 8px; margin: 14px 0 8px; }
+    .table-container { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; color: var(--text); font-weight: 600; }
+    .pass-tag { color: var(--success); font-weight: 700; }
+    .fail-tag { color: var(--danger); font-weight: 700; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Login Card -->
+  <div id="loginCard" class="card">
+    <h1>School Portal</h1>
+    <p class="subtitle">Homework, Notice Board, Attendance & Exam Marks</p>
+
+    <div class="role-switch">
+      <button type="button" class="role-btn active" id="roleStudentBtn" onclick="setLoginRole('S')">Student / Captain</button>
+      <button type="button" class="role-btn" id="roleTeacherBtn" onclick="setLoginRole('T')">Teacher</button>
+    </div>
+
+    <div id="loginError" class="error-msg"></div>
+
+    <div id="studentLoginFields">
+      <div class="form-group">
+        <label for="sectionSelect">Class / Section</label>
+        <select id="sectionSelect"><option value="">Loading sections...</option></select>
+      </div>
+      <div class="form-group">
+        <label for="rollInput">Roll Number</label>
+        <input type="number" id="rollInput" placeholder="e.g. 230" min="1">
+      </div>
+      <div class="form-group">
+        <label for="phoneInput">Guardian Mobile Number</label>
+        <input type="tel" id="phoneInput" placeholder="e.g. 01700000000">
+      </div>
+    </div>
+
+    <div id="teacherLoginFields" style="display: none;">
+      <div class="form-group">
+        <label for="teacherIdInput">Teacher Login ID or Mobile</label>
+        <input type="text" id="teacherIdInput" placeholder="e.g. Abrar or 01700000000">
+      </div>
+      <div class="form-group">
+        <label for="teacherPwInput">Password</label>
+        <input type="password" id="teacherPwInput" placeholder="Enter your password">
+      </div>
+    </div>
+
+    <button id="loginBtn" class="btn" onclick="doLogin()">Log In</button>
+    <div id="loginLoading" class="loading">Verifying credentials...</div>
+
+    <div class="creator-card">
+      <div class="creator-left">
+        <div class="creator-avatar" id="loginCreatorAvatar">
+          <img src="creator.jpg" alt="App Creator" onerror="this.style.display='none'; this.parentElement.textContent='AP';">
+        </div>
+        <div>
+          <div class="creator-label">App Created By</div>
+          <div class="creator-name" id="loginCreatorName">Abrar</div>
+          <div class="creator-role" id="loginCreatorRole">Teacher &amp; Developer • EduNotes Pro</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard Card -->
+  <div id="dashboardCard" class="card" style="display: none;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+      <div>
+        <h2 id="userName" style="font-size: 1.18rem; color: var(--primary);">Name</h2>
+        <span id="userMeta" style="font-size: 0.8rem; color: var(--text-muted);">Section</span>
+      </div>
+      <button onclick="logout()" style="background: none; border: 1px solid var(--border); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: 600;">Logout</button>
+    </div>
+
+    <!-- Main Navigation Tabs -->
+    <div class="tabs" id="mainTabs">
+      <button class="tab-btn active" id="tabBtnNotices" onclick="switchTab('notices', this)">Homework / Notice</button>
+      <button class="tab-btn" id="tabBtnAttendance" onclick="switchTab('attendance', this)">Attendance</button>
+      <button class="tab-btn" id="tabBtnTeacherAtt" style="display:none;" onclick="switchTab('teacherAtt', this)">Take Present & Summary</button>
+      <button class="tab-btn" id="tabBtnMarks" onclick="switchTab('marks', this)">Marks</button>
+    </div>
+
+    <!-- ==================== TAB 1: HOMEWORK / NOTICE / FOLLOW-UP ==================== -->
+    <div id="tab-notices" class="content-pane active">
+      <!-- TOP PUSH-BUTTON CATEGORY BAR (Clean, prominent, dynamic counts) -->
+      <div class="filter-bar" id="feedFilterTabs">
+        <button type="button" class="push-pill active" onclick="setFeedCategory('HOMEWORK', this)">📚 Homework <span class="pill-count" id="cnt-HOMEWORK">0</span></button>
+        <button type="button" class="push-pill" onclick="setFeedCategory('NOTICE', this)">📢 Notice <span class="pill-count" id="cnt-NOTICE">0</span></button>
+        <button type="button" class="push-pill" onclick="setFeedCategory('FOLLOWUP', this)">📌 Follow-up <span class="pill-count" id="cnt-FOLLOWUP">0</span></button>
+        <button type="button" class="push-pill today-pill" onclick="setFeedCategory('TODAY', this)">🗓️ Today <span class="pill-count" id="cnt-TODAY">0</span></button>
+        <button type="button" class="push-pill overdue-pill" onclick="setFeedCategory('OVERDUE', this)">⚠️ Overdue <span class="pill-count" id="cnt-OVERDUE">0</span></button>
+        <button type="button" class="push-pill" onclick="setFeedCategory('ALL', this)">All <span class="pill-count" id="cnt-ALL">0</span></button>
+      </div>
+
+      <!-- SUBJECT PUSH-BUTTON BAR (Dynamically populated from subjects) -->
+      <div class="subject-bar" id="subjectFilterBar"></div>
+
+      <!-- Collapsible Publish / Edit Composer (Teachers & Class Captains) -->
+      <div id="composerWrapper" class="composer-card" style="display:none;">
+        <button type="button" class="composer-toggle-btn" onclick="toggleComposerBox()">
+          <span id="composerHeading">+ Publish New Homework / Notice</span>
+          <span class="chevron" id="composerChev">▼</span>
+        </button>
+        <div class="composer-inner hidden" id="composerBox">
+          <input type="hidden" id="editNoticeId" value="">
+          <div class="form-row">
+            <div>
+              <label for="postKind">Category</label>
+              <select id="postKind">
+                <option value="HOMEWORK">Homework</option>
+                <option value="NOTICE">Notice</option>
+                <option value="FOLLOWUP">Follow-up</option>
+              </select>
+            </div>
+            <div>
+              <label for="postSubject">Subject</label>
+              <input type="text" id="postSubject" list="subjectSuggestions" placeholder="e.g. Higher Mathematics">
+              <datalist id="subjectSuggestions">
+                <option value="Bangla">
+                <option value="English">
+                <option value="Physics">
+                <option value="Chemistry">
+                <option value="Biology">
+                <option value="Higher Mathematics">
+                <option value="ICT">
+              </datalist>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div>
+              <label for="postDate">Publish Date</label>
+              <input type="date" id="postDate">
+            </div>
+            <div>
+              <label for="postDue">Submission / Due Date</label>
+              <input type="date" id="postDue">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="postTitle">Topics / Title</label>
+            <input type="text" id="postTitle" placeholder="e.g. Chapter 5 - Learn the CW">
+          </div>
+
+          <div class="form-group">
+            <label for="postBody">Details / Instructions (Optional)</label>
+            <textarea id="postBody" rows="2" placeholder="Additional instructions or page numbers..."></textarea>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" id="submitPostBtn" class="mini-btn primary" onclick="saveNotice()">Publish</button>
+            <button type="button" id="cancelEditBtn" class="mini-btn" style="display:none;" onclick="resetComposer(true)">Cancel Edit</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feed List -->
+      <div id="noticesList">Loading homework and notices...</div>
+    </div>
+
+    <!-- ==================== TAB 2: STUDENT ATTENDANCE (GMT+6) ==================== -->
+    <div id="tab-attendance" class="content-pane">
+      <div id="todayAttendanceBanner"></div>
+      <div id="currentMonthSection"></div>
+      <div id="previousMonthsSection"></div>
+    </div>
+
+    <!-- ==================== TAB 3: TEACHER TAKE PRESENT & TODAY'S SUMMARY ==================== -->
+    <div id="tab-teacherAtt" class="content-pane">
+      <!-- Live GMT+6 Date & Time Banner -->
+      <div class="today-banner">
+        <div>
+          <div style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">TODAY'S ATTENDANCE (GMT+6 BANGLADESH TIME)</div>
+          <div class="today-clock" id="teacherLiveClock">Loading time...</div>
+        </div>
+        <input type="date" id="teacherAttDate" style="width:auto; padding:6px 10px; font-size:0.85rem; font-weight:700;" onchange="renderTeacherAttendanceUI()">
+      </div>
+
+      <!-- Today's Present / Absent / Leave / Total Stats -->
+      <div class="stat-grid">
+        <div class="stat-box"><div class="stat-val" style="color:var(--success);" id="tStatP">0</div><div class="stat-lbl">Present</div></div>
+        <div class="stat-box"><div class="stat-val" style="color:var(--danger);" id="tStatA">0</div><div class="stat-lbl">Absent</div></div>
+        <div class="stat-box"><div class="stat-val" style="color:var(--warning);" id="tStatL">0</div><div class="stat-lbl">Leave</div></div>
+        <div class="stat-box"><div class="stat-val" id="tStatT">0</div><div class="stat-lbl">Total</div></div>
+      </div>
+
+      <!-- Today's Summary & Absent List with Copy & Share Options -->
+      <div class="summary-box">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:0.82rem; font-weight:700; color:var(--primary);">📋 Today's Summary & Absent List</span>
+          <span id="copyFeedback" style="font-size:0.75rem; color:var(--success); font-weight:700;"></span>
+        </div>
+        <div class="summary-text" id="todaySummaryPreview">Loading roster...</div>
+        <div class="btn-row">
+          <button type="button" class="mini-btn" onclick="copyTodaySummary('full')">📋 Copy Full Summary</button>
+          <button type="button" class="mini-btn" onclick="copyTodaySummary('absent')">🚫 Copy Absent List</button>
+          <button type="button" class="mini-btn primary" onclick="shareTodaySummary()">📤 Share Summary</button>
+        </div>
+      </div>
+
+      <!-- Take Present Controls -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin: 14px 0 8px; flex-wrap:wrap; gap:8px;">
+        <span class="section-label" style="margin:0;">Take Present (Tap P / A / L)</span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="action-btn" onclick="markAllRoster('P')">All Present</button>
+          <button type="button" class="action-btn" onclick="markAllRoster(' ')">Clear Day</button>
+        </div>
+      </div>
+
+      <div id="teacherRosterList">Loading student list...</div>
+
+      <div style="margin-top:14px;">
+        <button type="button" id="saveTeacherAttBtn" class="btn" onclick="saveTeacherAttendance()">💾 Save & Publish Today's Attendance</button>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 4: STUDENT EXAM MARKS (COLLAPSIBLE) ==================== -->
+    <div id="tab-marks" class="content-pane">
+      <div id="marksList">Loading exam marks...</div>
+    </div>
+
+    <!-- App Creator Identity Footer -->
+    <div class="creator-card">
+      <div class="creator-left">
+        <div class="creator-avatar" id="dashCreatorAvatar">
+          <img src="creator.jpg" alt="App Creator" onerror="this.style.display='none'; this.parentElement.textContent='AP';">
+        </div>
+        <div>
+          <div class="creator-label">App Created By</div>
+          <div class="creator-name" id="dashCreatorName">Abrar</div>
+          <div class="creator-role" id="dashCreatorRole">Teacher &amp; Developer • EduNotes Pro</div>
+        </div>
+      </div>
+      <button type="button" id="editIdentityBtn" class="action-btn" style="display:none;" onclick="toggleIdentityEditor()">🖼️ Set Photo / Info</button>
+    </div>
+
+    <!-- Teacher Creator Photo & Identity Customizer -->
+    <div id="identityEditorBox" class="composer-box" style="display:none; margin-top:12px;">
+      <div class="composer-header">
+        <span class="composer-title">🖼️ App Creator Identity &amp; Photo</span>
+        <button type="button" class="action-btn" onclick="toggleIdentityEditor()">Close</button>
+      </div>
+      <div class="form-row">
+        <div>
+          <label for="idNameInput">Your Name</label>
+          <input type="text" id="idNameInput" placeholder="e.g. Abrar">
+        </div>
+        <div>
+          <label for="idRoleInput">Title / Subtitle</label>
+          <input type="text" id="idRoleInput" placeholder="e.g. Lecturer • EduNotes Pro">
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="idPhotoFile">Choose Your Photo (from Phone / PC)</label>
+        <input type="file" id="idPhotoFile" accept="image/*" onchange="handleCreatorPhotoSelect(event)">
+      </div>
+      <div class="form-group">
+        <label for="idPhotoUrl">Or Paste Photo Link / GitHub Filename (default: creator.jpg)</label>
+        <input type="text" id="idPhotoUrl" placeholder="creator.jpg or https://...">
+      </div>
+      <div class="btn-row">
+        <button type="button" class="mini-btn primary" onclick="saveCreatorIdentity()">Save Identity</button>
+        <button type="button" class="mini-btn" onclick="copyFullHtmlWithEmbeddedPhoto()">📋 Copy Updated HTML (Permanent)</button>
+      </div>
+      <div id="idSaveMsg" style="font-size:0.78rem; color:var(--success); font-weight:700; margin-top:8px;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // PASTE YOUR DEPLOYED WEB APP URL (/exec) HERE:
+  const API = "https://script.google.com/macros/s/AKfycbzhIVLWHO7vMbGv3Mj9b6xf-tDprFghaPWUxJAGObU2VqibDO0KY9MtjBB1unZsDIY/exec";
+
+  let loginMode = 'S';
+  let session = { role: "", u: "", s: "", r: 0, tk: "", name: "", captain: false };
+  let cachedNotices = [];
+  let currentCategory = 'HOMEWORK';
+  let currentSubjectFilter = 'ALL';
+  let clockTimer = null;
+
+  // Teacher Attendance State
+  let teacherRoster = [];
+  let teacherMonthMarks = {}; // roll -> 31-char string
+  let teacherClassInfo = { fine: 0, weekend: 'FRI_SAT', holidays: [] };
+  let teacherCode = '';
+  let loadedTeacherYM = '';
+
+  // Strictly GMT+6 (Bangladesh Standard Time)
+  function getGmt6Now() {
+    const now = new Date();
+    const utcMs = now.getTime() + (now.getTimezoneOffset() * 60000);
+    return new Date(utcMs + (6 * 3600000));
+  }
+
+  function getGmt6YMD() {
+    const d = getGmt6Now();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function formatGmt6DateTime() {
+    const d = getGmt6Now();
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    let hrs = d.getHours();
+    const mins = String(d.getMinutes()).padStart(2, '0');
+    const secs = String(d.getSeconds()).padStart(2, '0');
+    const ampm = hrs >= 12 ? 'PM' : 'AM';
+    hrs = hrs % 12 || 12;
+    return `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()} • ${hrs}:${mins}:${secs} ${ampm} (GMT+6)`;
+  }
+
+  function monthLabel(ym) {
+    if (!ym || ym.length < 7) return ym;
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const parts = ym.split('-');
+    const mIdx = parseInt(parts[1], 10) - 1;
+    return (months[mIdx] ? months[mIdx] + ' ' + parts[0] : ym) + ` (${ym})`;
+  }
+
+  function formatDateParts(ymd) {
+    if (!ymd || ymd.length < 10) return { day: '--', mon: '---', yr: '' };
+    const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    const yr = ymd.slice(0, 4);
+    const mIdx = parseInt(ymd.slice(5, 7), 10) - 1;
+    const day = ymd.slice(8, 10);
+    return { day, mon: months[mIdx] || '---', yr };
+  }
+
+
+  // ==================== APP CREATOR IDENTITY & PHOTO ====================
+  // Tip: Upload your photo as "creator.jpg" in the same GitHub folder as index.html,
+  // OR paste a direct image URL / base64 data URL in photoUrl below:
+  const CREATOR_CONFIG = {
+    name: "Abrar",
+    role: "Teacher & Developer • EduNotes Pro",
+    photoUrl: "creator.jpg"
+  };
+
+  let tempUploadedPhotoDataUrl = "";
+
+  function loadCreatorIdentity() {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem('school_portal_creator') || 'null'); } catch (e) {}
+    const info = Object.assign({}, CREATOR_CONFIG, saved || {});
+    applyCreatorIdentity(info);
+    document.getElementById('idNameInput').value = info.name || '';
+    document.getElementById('idRoleInput').value = info.role || '';
+    document.getElementById('idPhotoUrl').value = info.photoUrl || 'creator.jpg';
+  }
+
+  function applyCreatorIdentity(info) {
+    const name = info.name || 'Abrar';
+    const role = info.role || 'Teacher & Developer • EduNotes Pro';
+    const photo = info.photoUrl || 'creator.jpg';
+    const initials = name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'AP';
+
+    ['loginCreatorName', 'dashCreatorName'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = name;
+    });
+    ['loginCreatorRole', 'dashCreatorRole'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = role;
+    });
+    ['loginCreatorAvatar', 'dashCreatorAvatar'].forEach(id => {
+      const box = document.getElementById(id);
+      if (!box) return;
+      box.innerHTML = `<img src="${escapeAttr(photo)}" alt="${escapeAttr(name)}" onerror="this.remove(); document.getElementById('${id}').textContent='${escapeAttr(initials)}';">`;
+    });
+  }
+
+  function toggleIdentityEditor() {
+    const box = document.getElementById('identityEditorBox');
+    box.style.display = box.style.display === 'none' ? 'block' : 'none';
+  }
+
+  function handleCreatorPhotoSelect(evt) {
+    const file = evt.target.files && evt.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      // Resize to a crisp 240x240 JPEG so it stays lightweight & fast
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        const size = 240;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        tempUploadedPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        document.getElementById('idPhotoUrl').value = tempUploadedPhotoDataUrl;
+        applyCreatorIdentity({
+          name: document.getElementById('idNameInput').value.trim() || CREATOR_CONFIG.name,
+          role: document.getElementById('idRoleInput').value.trim() || CREATOR_CONFIG.role,
+          photoUrl: tempUploadedPhotoDataUrl
+        });
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function saveCreatorIdentity() {
+    const info = {
+      name: document.getElementById('idNameInput').value.trim() || 'Abrar',
+      role: document.getElementById('idRoleInput').value.trim() || 'Teacher & Developer • EduNotes Pro',
+      photoUrl: document.getElementById('idPhotoUrl').value.trim() || 'creator.jpg'
+    };
+    try { localStorage.setItem('school_portal_creator', JSON.stringify(info)); } catch (e) {}
+    applyCreatorIdentity(info);
+    const msg = document.getElementById('idSaveMsg');
+    msg.textContent = '✓ Preview saved! To make your photo visible to all students, either upload your photo to GitHub named "creator.jpg" OR click "Copy Updated HTML (Permanent)" and paste into GitHub index.html.';
+  }
+
+  async function copyFullHtmlWithEmbeddedPhoto() {
+    const info = {
+      name: document.getElementById('idNameInput').value.trim() || 'Abrar',
+      role: document.getElementById('idRoleInput').value.trim() || 'Teacher & Developer • EduNotes Pro',
+      photoUrl: document.getElementById('idPhotoUrl').value.trim() || 'creator.jpg'
+    };
+    let docHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    docHtml = docHtml.replace(/const CREATOR_CONFIG = \{[\s\S]*?\};/, 'const CREATOR_CONFIG = ' + JSON.stringify(info, null, 2) + ';');
+    try {
+      await navigator.clipboard.writeText(docHtml);
+      document.getElementById('idSaveMsg').textContent = '✓ Complete index.html with your embedded photo copied! Paste it into your GitHub index.html file.';
+    } catch (e) {
+      alert('Could not copy automatically. Please upload your photo to GitHub as creator.jpg.');
+    }
+  }
+
+  window.onload = function() {
+    loadCreatorIdentity();
+    loadSections();
+    setDefaultDates();
+  };
+
+  function setDefaultDates() {
+    const today = getGmt6YMD();
+    document.getElementById('postDate').value = today;
+    document.getElementById('postDue').value = '';
+    const tDate = document.getElementById('teacherAttDate');
+    if (tDate) tDate.value = today;
+  }
+
+  function setLoginRole(role) {
+    loginMode = role;
+    document.getElementById('loginError').style.display = 'none';
+    document.getElementById('roleStudentBtn').classList.toggle('active', role === 'S');
+    document.getElementById('roleTeacherBtn').classList.toggle('active', role === 'T');
+    document.getElementById('studentLoginFields').style.display = role === 'S' ? 'block' : 'none';
+    document.getElementById('teacherLoginFields').style.display = role === 'T' ? 'block' : 'none';
+  }
+
+  function authPayload(extra = {}) {
+    if (session.role === 'T') return Object.assign({ u: session.u, tk: session.tk }, extra);
+    return Object.assign({ s: session.s, r: session.r, tk: session.tk }, extra);
+  }
+
+  async function apiCall(params, postData = null) {
+    let url = API;
+    if (params) {
+      const q = new URLSearchParams(params).toString();
+      url += (url.includes('?') ? '&' : '?') + q;
+    }
+    const opts = postData ? { method: 'POST', body: JSON.stringify(postData) } : {};
+    const res = await fetch(url, opts);
+    return await res.json();
+  }
+
+  async function loadSections() {
+    try {
+      const data = await apiCall({ action: 'sections' });
+      const sel = document.getElementById('sectionSelect');
+      sel.innerHTML = '';
+      if (data.ok && data.sections.length > 0) {
+        data.sections.forEach(s => {
+          const opt = document.createElement('option');
+          opt.value = s; opt.textContent = s; sel.appendChild(opt);
+        });
+      } else {
+        sel.innerHTML = '<option value="">No sections found</option>';
+      }
+    } catch (e) {
+      document.getElementById('sectionSelect').innerHTML = '<option value="">Failed to load sections</option>';
+    }
+  }
+
+  async function doLogin() {
+    const errBox = document.getElementById('loginError');
+    const loading = document.getElementById('loginLoading');
+    const btn = document.getElementById('loginBtn');
+    errBox.style.display = 'none';
+
+    let payload = null;
+    if (loginMode === 'S') {
+      const s = document.getElementById('sectionSelect').value;
+      const r = document.getElementById('rollInput').value;
+      const phone = document.getElementById('phoneInput').value;
+      if (!s || !r || !phone) {
+        errBox.textContent = 'Please fill in class, roll number, and mobile number.';
+        errBox.style.display = 'block';
+        return;
+      }
+      payload = { action: 'slogin', s: s, r: Number(r), phone: phone };
+    } else {
+      const u = document.getElementById('teacherIdInput').value.trim();
+      const pw = document.getElementById('teacherPwInput').value;
+      if (!u || !pw) {
+        errBox.textContent = 'Please enter your teacher login ID and password.';
+        errBox.style.display = 'block';
+        return;
+      }
+      payload = { action: 'login', u: u, pw: pw };
+    }
+
+    loading.style.display = 'block';
+    btn.disabled = true;
+
+    try {
+      const res = await apiCall(null, payload);
+      if (res.ok) {
+        setDefaultDates();
+        if (loginMode === 'S') {
+          session = { role: 'S', u: '', s: res.student.section, r: res.student.roll, tk: res.tk, name: res.student.name, captain: !!res.student.captain };
+          document.getElementById('userName').textContent = res.student.name;
+          document.getElementById('userMeta').textContent = `Section: ${session.s} | Roll: ${session.r}` + (session.captain ? ' | Class Captain' : '');
+          document.getElementById('composerWrapper').style.display = session.captain ? 'block' : 'none';
+          document.getElementById('editIdentityBtn').style.display = 'none';
+          document.getElementById('tabBtnAttendance').style.display = 'block';
+          document.getElementById('tabBtnTeacherAtt').style.display = 'none';
+          document.getElementById('tabBtnMarks').style.display = 'block';
+        } else {
+          session = { role: 'T', u: res.teacher.loginId, s: res.teacher.section, r: 0, tk: res.tk, name: res.teacher.teacher, captain: false };
+          document.getElementById('userName').textContent = res.teacher.teacher;
+          document.getElementById('userMeta').textContent = `Teacher | Section: ${session.s}`;
+          document.getElementById('composerWrapper').style.display = 'block';
+          document.getElementById('editIdentityBtn').style.display = 'inline-block';
+          document.getElementById('tabBtnAttendance').style.display = 'none';
+          document.getElementById('tabBtnTeacherAtt').style.display = 'block';
+          document.getElementById('tabBtnMarks').style.display = 'none';
+        }
+
+        document.getElementById('loginCard').style.display = 'none';
+        document.getElementById('dashboardCard').style.display = 'block';
+        startGmt6Clock();
+        resetComposer(true);
+
+        if (session.role === 'T') {
+          switchTab('teacherAtt', document.getElementById('tabBtnTeacherAtt'));
+          loadTeacherAttendanceData();
+          loadNotices();
+        } else {
+          switchTab('notices', document.getElementById('tabBtnNotices'));
+          loadNotices();
+          loadAttendance();
+          loadMarks();
+        }
+      } else {
+        errBox.textContent = res.error || 'Login failed.';
+        errBox.style.display = 'block';
+      }
+    } catch (e) {
+      errBox.textContent = 'Network error or invalid server API URL.';
+      errBox.style.display = 'block';
+    } finally {
+      loading.style.display = 'none';
+      btn.disabled = false;
+    }
+  }
+
+  function logout() {
+    if (clockTimer) clearInterval(clockTimer);
+    session = { role: "", u: "", s: "", r: 0, tk: "", name: "", captain: false };
+    cachedNotices = [];
+    teacherRoster = [];
+    teacherMonthMarks = {};
+    loadedTeacherYM = '';
+    resetComposer(true);
+    document.getElementById('dashboardCard').style.display = 'none';
+    document.getElementById('loginCard').style.display = 'block';
+    document.getElementById('rollInput').value = '';
+    document.getElementById('phoneInput').value = '';
+    document.getElementById('teacherPwInput').value = '';
+  }
+
+  function switchTab(tab, el) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.content-pane').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('tab-' + tab).classList.add('active');
+  }
+
+  function toggleCollapse(id, btn) {
+    const body = document.getElementById(id);
+    if (!body) return;
+    const isHidden = body.classList.toggle('hidden');
+    const chev = btn.querySelector('.chevron');
+    if (chev) chev.classList.toggle('open', !isHidden);
+  }
+
+  function startGmt6Clock() {
+    if (clockTimer) clearInterval(clockTimer);
+    const update = () => {
+      const str = formatGmt6DateTime();
+      const el1 = document.getElementById('liveGmt6Clock');
+      const el2 = document.getElementById('teacherLiveClock');
+      if (el1) el1.textContent = str;
+      if (el2) el2.textContent = str;
+    };
+    update();
+    clockTimer = setInterval(update, 1000);
+  }
+
+  // ==================== HOMEWORK / NOTICE / FOLLOW-UP / TODAY / OVERDUE ====================
+  function isItemOverdue(n, todayYMD) {
+    return !!(n.due && n.due < todayYMD);
+  }
+
+  function isItemToday(n, todayYMD) {
+    const pub = (n.created || '').slice(0, 10);
+    return pub === todayYMD || n.due === todayYMD;
+  }
+
+  function setFeedCategory(cat, btn) {
+    currentCategory = cat;
+    currentSubjectFilter = 'ALL';
+    document.querySelectorAll('#feedFilterTabs .push-pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    renderSubjectButtons();
+    renderNotices();
+  }
+
+  function setSubjectFilter(subj) {
+    currentSubjectFilter = subj;
+    renderSubjectButtons();
+    renderNotices();
+  }
+
+  function updateCategoryCounts() {
+    const todayYMD = getGmt6YMD();
+    const hwCount = cachedNotices.filter(n => n.kind === 'HOMEWORK').length;
+    const noticeCount = cachedNotices.filter(n => n.kind === 'NOTICE' || n.kind === 'MESSAGE').length;
+    const followCount = cachedNotices.filter(n => n.kind === 'FOLLOWUP').length;
+    const todayCount = cachedNotices.filter(n => isItemToday(n, todayYMD)).length;
+    const overdueCount = cachedNotices.filter(n => isItemOverdue(n, todayYMD)).length;
+
+    document.getElementById('cnt-HOMEWORK').textContent = hwCount;
+    document.getElementById('cnt-NOTICE').textContent = noticeCount;
+    document.getElementById('cnt-FOLLOWUP').textContent = followCount;
+    document.getElementById('cnt-TODAY').textContent = todayCount;
+    document.getElementById('cnt-OVERDUE').textContent = overdueCount;
+    document.getElementById('cnt-ALL').textContent = cachedNotices.length;
+  }
+
+  function getCategoryFilteredItems() {
+    const todayYMD = getGmt6YMD();
+    if (currentCategory === 'HOMEWORK') return cachedNotices.filter(n => n.kind === 'HOMEWORK');
+    if (currentCategory === 'NOTICE') return cachedNotices.filter(n => n.kind === 'NOTICE' || n.kind === 'MESSAGE');
+    if (currentCategory === 'FOLLOWUP') return cachedNotices.filter(n => n.kind === 'FOLLOWUP');
+    if (currentCategory === 'TODAY') return cachedNotices.filter(n => isItemToday(n, todayYMD));
+    if (currentCategory === 'OVERDUE') return cachedNotices.filter(n => isItemOverdue(n, todayYMD));
+    return cachedNotices;
+  }
+
+  function renderSubjectButtons() {
+    const bar = document.getElementById('subjectFilterBar');
+    const items = getCategoryFilteredItems();
+    const counts = {};
+    items.forEach(n => {
+      const s = (n.subject || '').trim() || 'General';
+      counts[s] = (counts[s] || 0) + 1;
+    });
+    const subjects = Object.keys(counts).sort();
+    if (subjects.length === 0) {
+      bar.style.display = 'none';
+      return;
+    }
+    bar.style.display = 'flex';
+    let html = `<button type="button" class="subj-btn ${currentSubjectFilter === 'ALL' ? 'active' : ''}" onclick="setSubjectFilter('ALL')">All Subjects (${items.length})</button>`;
+    subjects.forEach(s => {
+      html += `<button type="button" class="subj-btn ${currentSubjectFilter === s ? 'active' : ''}" onclick="setSubjectFilter('${escapeAttr(s)}')">${escapeHtml(s)} (${counts[s]})</button>`;
+    });
+    bar.innerHTML = html;
+  }
+
+  function toggleComposerBox(forceOpen = null) {
+    const box = document.getElementById('composerBox');
+    const chev = document.getElementById('composerChev');
+    const shouldOpen = forceOpen !== null ? forceOpen : box.classList.contains('hidden');
+    box.classList.toggle('hidden', !shouldOpen);
+    chev.classList.toggle('open', shouldOpen);
+  }
+
+  function resetComposer(collapse = false) {
+    document.getElementById('editNoticeId').value = '';
+    document.getElementById('composerHeading').textContent = '+ Publish New Homework / Notice';
+    document.getElementById('submitPostBtn').textContent = 'Publish';
+    document.getElementById('cancelEditBtn').style.display = 'none';
+    document.getElementById('postKind').value = 'HOMEWORK';
+    document.getElementById('postSubject').value = '';
+    document.getElementById('postTitle').value = '';
+    document.getElementById('postBody').value = '';
+    setDefaultDates();
+    if (collapse) toggleComposerBox(false);
+  }
+
+  function startEditNotice(id) {
+    const item = cachedNotices.find(x => x.id === id);
+    if (!item) return;
+    document.getElementById('editNoticeId').value = item.id;
+    document.getElementById('composerHeading').textContent = '✏️ Editing: ' + item.title;
+    document.getElementById('submitPostBtn').textContent = 'Save Changes';
+    document.getElementById('cancelEditBtn').style.display = 'inline-flex';
+    document.getElementById('postKind').value = item.kind || 'HOMEWORK';
+    document.getElementById('postSubject').value = item.subject || '';
+    document.getElementById('postDate').value = (item.created || '').slice(0, 10) || getGmt6YMD();
+    document.getElementById('postDue').value = item.due || '';
+    document.getElementById('postTitle').value = item.title || '';
+    document.getElementById('postBody').value = item.body || '';
+    toggleComposerBox(true);
+    document.getElementById('composerWrapper').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  async function saveNotice() {
+    const title = document.getElementById('postTitle').value.trim();
+    if (!title) return alert('Please write the Topics / Title.');
+    const editId = document.getElementById('editNoticeId').value.trim();
+    const btn = document.getElementById('submitPostBtn');
+    btn.disabled = true;
+
+    try {
+      const payload = authPayload({
+        action: editId ? 'editNotice' : 'notice',
+        id: editId,
+        kind: document.getElementById('postKind').value,
+        subject: document.getElementById('postSubject').value.trim(),
+        date: document.getElementById('postDate').value,
+        due: document.getElementById('postDue').value,
+        title: title,
+        body: document.getElementById('postBody').value
+      });
+      const res = await apiCall(null, payload);
+      if (res.ok) {
+        resetComposer(true);
+        await loadNotices();
+      } else {
+        alert(res.error || 'Could not save post.');
+      }
+    } catch (e) {
+      alert('Network error while saving.');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function removeNotice(id) {
+    if (!confirm('Delete this post?')) return;
+    try {
+      const res = await apiCall(null, authPayload({ action: 'delete', id: id }));
+      if (res.ok) {
+        if (document.getElementById('editNoticeId').value === id) resetComposer(true);
+        await loadNotices();
+      } else {
+        alert(res.error || 'Could not delete post.');
+      }
+    } catch (e) {
+      alert('Network error while deleting.');
+    }
+  }
+
+  function canManage(n) {
+    if (session.role === 'T') return true;
+    if (session.role === 'S' && session.captain && Number(n.authorRoll) === Number(session.r)) return true;
+    return false;
+  }
+
+  function renderNoticeCard(n) {
+    const todayYMD = getGmt6YMD();
+    const pubDate = (n.created || '').slice(0, 10);
+    const dParts = formatDateParts(pubDate);
+    const editable = canManage(n);
+
+    const overdue = isItemOverdue(n, todayYMD);
+    const isToday = isItemToday(n, todayYMD);
+
+    let badgeClass = 'badge-notice';
+    if (n.kind === 'HOMEWORK') badgeClass = 'badge-hw';
+    else if (n.kind === 'FOLLOWUP') badgeClass = 'badge-followup';
+
+    let statusPill = '';
+    if (overdue) {
+      statusPill = `<span class="badge badge-overdue">OVERDUE (Due: ${escapeHtml(n.due)})</span>`;
+    } else if (n.due === todayYMD) {
+      statusPill = `<span class="badge badge-due-soon">DUE TODAY (${escapeHtml(n.due)})</span>`;
+    } else if (n.due) {
+      statusPill = `<span class="badge badge-due-soon">Due: ${escapeHtml(n.due)}</span>`;
+    }
+
+    const todayTag = (pubDate === todayYMD) ? `<span class="badge badge-today">TODAY</span>` : '';
+
+    return `
+      <div class="notice-item ${overdue ? 'is-overdue' : (isToday ? 'is-today' : '')}">
+        <div class="date-box" title="Published Date: ${escapeHtml(pubDate)}">
+          <div class="d-mon">${dParts.mon}</div>
+          <div class="d-day">${dParts.day}</div>
+          <div class="d-yr">${dParts.yr}</div>
+        </div>
+        <div class="notice-main">
+          <div class="notice-top">
+            <div class="notice-title">
+              ${escapeHtml(n.title)}
+              <span class="badge ${badgeClass}">${escapeHtml(n.kind)}</span>
+              ${todayTag}
+              ${statusPill}
+            </div>
+            ${editable ? `
+              <div class="notice-actions">
+                <button type="button" class="action-btn edit" onclick="startEditNotice('${escapeHtml(n.id)}')">Edit</button>
+                <button type="button" class="action-btn del" onclick="removeNotice('${escapeHtml(n.id)}')">Delete</button>
+              </div>
+            ` : ''}
+          </div>
+          <div class="notice-meta">
+            <strong>Subject:</strong> ${escapeHtml((n.subject || '').trim() || 'General')} &bull;
+            <strong>Date:</strong> ${escapeHtml(pubDate)} &bull;
+            <strong>By:</strong> ${escapeHtml(n.author)} (${n.role === 'T' ? 'Teacher' : 'Captain'})
+          </div>
+          ${n.body ? `<div class="notice-body">${escapeHtml(n.body)}</div>` : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderNotices() {
+    const list = document.getElementById('noticesList');
+    let items = getCategoryFilteredItems();
+    if (currentSubjectFilter !== 'ALL') {
+      items = items.filter(n => ((n.subject || '').trim() || 'General') === currentSubjectFilter);
+    }
+
+    if (items.length === 0) {
+      list.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem; text-align:center; padding:18px 0;">No items found in this filter.</p>`;
+      return;
+    }
+
+    list.innerHTML = items.map(renderNoticeCard).join('');
+  }
+
+  async function loadNotices() {
+    const list = document.getElementById('noticesList');
+    list.innerHTML = 'Loading homework and notices...';
+    try {
+      const res = await apiCall(authPayload({ action: 'feed' }));
+      if (res.ok && res.items) {
+        cachedNotices = res.items;
+        updateCategoryCounts();
+        renderSubjectButtons();
+        renderNotices();
+      } else {
+        cachedNotices = [];
+        updateCategoryCounts();
+        renderSubjectButtons();
+        list.innerHTML = '<p style="color: var(--text-muted); font-size: 0.9rem;">No homework or notices posted yet.</p>';
+      }
+    } catch (e) {
+      list.innerHTML = '<p style="color: var(--danger);">Failed to load notices.</p>';
+    }
+  }
+
+  // ==================== TEACHER: TAKE PRESENT & TODAY'S SUMMARY ====================
+  async function loadTeacherAttendanceData(targetYM = null) {
+    const dateVal = document.getElementById('teacherAttDate').value || getGmt6YMD();
+    const ym = targetYM || dateVal.slice(0, 7);
+    const listDiv = document.getElementById('teacherRosterList');
+    listDiv.innerHTML = 'Loading students...';
+
+    try {
+      const res = await apiCall(null, authPayload({ action: 'teacherAttendanceData', month: ym }));
+      if (res.ok) {
+        teacherRoster = res.roster || [];
+        teacherMonthMarks = res.attendance || {};
+        teacherClassInfo = res.info || { fine: 0, weekend: 'FRI_SAT', holidays: [] };
+        teacherCode = res.code || '';
+        loadedTeacherYM = ym;
+        renderTeacherAttendanceUI();
+      } else {
+        listDiv.innerHTML = `<p style="color:var(--danger);">${escapeHtml(res.error || 'Failed to load student list.')}</p>`;
+      }
+    } catch (e) {
+      listDiv.innerHTML = '<p style="color:var(--danger);">Network error loading roster.</p>';
+    }
+  }
+
+  function getDayStatusForRoll(roll, dayIdx) {
+    const str = teacherMonthMarks[roll] || '';
+    const ch = str[dayIdx] || ' ';
+    return ['P', 'A', 'L'].includes(ch) ? ch : ' ';
+  }
+
+  function setDayStatusForRoll(roll, dayIdx, status) {
+    let str = teacherMonthMarks[roll] || '';
+    if (str.length < 31) str = str.padEnd(31, ' ');
+    const arr = str.split('');
+    arr[dayIdx] = status;
+    teacherMonthMarks[roll] = arr.join('');
+    renderTeacherAttendanceUI();
+  }
+
+  function markAllRoster(status) {
+    const dateVal = document.getElementById('teacherAttDate').value || getGmt6YMD();
+    const dayIdx = parseInt(dateVal.slice(8, 10), 10) - 1;
+    teacherRoster.forEach(st => {
+      let str = teacherMonthMarks[st.roll] || '';
+      if (str.length < 31) str = str.padEnd(31, ' ');
+      const arr = str.split('');
+      arr[dayIdx] = status;
+      teacherMonthMarks[st.roll] = arr.join('');
+    });
+    renderTeacherAttendanceUI();
+  }
+
+  function buildTodaySummaryData() {
+    const dateVal = document.getElementById('teacherAttDate').value || getGmt6YMD();
+    const dayIdx = parseInt(dateVal.slice(8, 10), 10) - 1;
+    let p = 0, a = 0, l = 0, unmarked = 0;
+    const absentees = [];
+    const leaves = [];
+
+    teacherRoster.forEach(st => {
+      const ch = getDayStatusForRoll(st.roll, dayIdx);
+      if (ch === 'P') p++;
+      else if (ch === 'A') { a++; absentees.push(st); }
+      else if (ch === 'L') { l++; leaves.push(st); }
+      else unmarked++;
+    });
+
+    const total = teacherRoster.length;
+    const absentLine = absentees.length > 0
+      ? absentees.map(x => `${x.roll} (${x.name})`).join(', ')
+      : 'None';
+    const leaveLine = leaves.length > 0
+      ? leaves.map(x => `${x.roll} (${x.name})`).join(', ')
+      : 'None';
+
+    const fullText =
+`Section: ${session.s}
+Date: ${dateVal}
+Teacher: ${session.name}
+Total: ${total} | Present: ${p} | Absent: ${a} | Leave: ${l}${unmarked > 0 ? ' | Unmarked: ' + unmarked : ''}
+Absent List: ${absentLine}${leaves.length > 0 ? '\nLeave List: ' + leaveLine : ''}`;
+
+    const absentOnlyText =
+`Absent List (${session.s} - ${dateVal}):
+${absentees.length > 0 ? absentees.map((x, i) => `${i + 1}. Roll ${x.roll} - ${x.name}`).join('\n') : 'No absent students today.'}`;
+
+    return { dateVal, dayIdx, p, a, l, unmarked, total, absentees, fullText, absentOnlyText };
+  }
+
+  function renderTeacherAttendanceUI() {
+    const dateVal = document.getElementById('teacherAttDate').value || getGmt6YMD();
+    const ym = dateVal.slice(0, 7);
+    if (ym !== loadedTeacherYM && loadedTeacherYM !== '') {
+      loadTeacherAttendanceData(ym);
+      return;
+    }
+
+    const sum = buildTodaySummaryData();
+    document.getElementById('tStatP').textContent = sum.p;
+    document.getElementById('tStatA').textContent = sum.a;
+    document.getElementById('tStatL').textContent = sum.l;
+    document.getElementById('tStatT').textContent = sum.total;
+    document.getElementById('todaySummaryPreview').textContent = sum.fullText;
+
+    const listDiv = document.getElementById('teacherRosterList');
+    if (teacherRoster.length === 0) {
+      listDiv.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">No students uploaded for this section yet.</p>';
+      return;
+    }
+
+    listDiv.innerHTML = teacherRoster.map(st => {
+      const cur = getDayStatusForRoll(st.roll, sum.dayIdx);
+      return `
+        <div class="roster-row">
+          <div class="roster-info">
+            <span class="roster-roll">${st.roll}</span>
+            <span class="roster-name">${escapeHtml(st.name)}</span>
+            ${st.captain ? '<span class="badge badge-hw" style="margin-left:4px;">Captain</span>' : ''}
+          </div>
+          <div class="pal-group">
+            <button type="button" class="pal-btn ${cur === 'P' ? 'sel-P' : ''}" onclick="setDayStatusForRoll(${st.roll}, ${sum.dayIdx}, '${cur === 'P' ? ' ' : 'P'}')">P</button>
+            <button type="button" class="pal-btn ${cur === 'A' ? 'sel-A' : ''}" onclick="setDayStatusForRoll(${st.roll}, ${sum.dayIdx}, '${cur === 'A' ? ' ' : 'A'}')">A</button>
+            <button type="button" class="pal-btn ${cur === 'L' ? 'sel-L' : ''}" onclick="setDayStatusForRoll(${st.roll}, ${sum.dayIdx}, '${cur === 'L' ? ' ' : 'L'}')">L</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function copyTodaySummary(mode) {
+    const sum = buildTodaySummaryData();
+    const text = mode === 'absent' ? sum.absentOnlyText : sum.fullText;
+    try {
+      await navigator.clipboard.writeText(text);
+      const fb = document.getElementById('copyFeedback');
+      fb.textContent = mode === 'absent' ? '✓ Absent list copied!' : '✓ Full summary copied!';
+      setTimeout(() => { fb.textContent = ''; }, 2500);
+    } catch (e) {
+      alert(text);
+    }
+  }
+
+  async function shareTodaySummary() {
+    const sum = buildTodaySummaryData();
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `Attendance Summary - ${session.s} (${sum.dateVal})`,
+          text: sum.fullText
+        });
+      } catch (e) {}
+    } else {
+      copyTodaySummary('full');
+    }
+  }
+
+  async function saveTeacherAttendance() {
+    const btn = document.getElementById('saveTeacherAttBtn');
+    btn.disabled = true;
+    btn.textContent = 'Saving & Publishing...';
+
+    const sum = buildTodaySummaryData();
+    const ym = sum.dateVal.slice(0, 7);
+    const rows = teacherRoster.map(st => ({
+      roll: st.roll,
+      month: ym,
+      marks: (teacherMonthMarks[st.roll] || '').slice(0, 31)
+    }));
+
+    try {
+      // 1. Save monthly attendance grid to Attendance tab
+      const res = await apiCall(null, authPayload({
+        action: 'attendance',
+        rows: rows
+      }));
+
+      // 2. Also send daily summary report to Daily / Today coordinator tab if teacherCode exists
+      if (teacherCode) {
+        await apiCall(null, {
+          action: 'report',
+          code: teacherCode,
+          date: sum.dateVal,
+          teacher: session.name,
+          present: sum.p,
+          absent: sum.a,
+          leave: sum.l,
+          total: sum.total,
+          unmarked: sum.unmarked,
+          absentees: sum.absentees.map(x => ({ r: x.roll, n: x.name }))
+        });
+      }
+
+      if (res.ok) {
+        btn.textContent = '✓ Attendance Published!';
+        btn.style.background = 'var(--success)';
+        setTimeout(() => {
+          btn.textContent = "💾 Save & Publish Today's Attendance";
+          btn.style.background = 'var(--primary)';
+        }, 2500);
+      } else {
+        alert(res.error || 'Failed to publish attendance.');
+        btn.textContent = "💾 Save & Publish Today's Attendance";
+      }
+    } catch (e) {
+      alert('Network error while publishing attendance.');
+      btn.textContent = "💾 Save & Publish Today's Attendance";
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // ==================== STUDENT ATTENDANCE (GMT+6) ====================
+  function renderMonthPills(ym, marksStr, todayYMD) {
+    const chars = String(marksStr || '').split('');
+    const daysInMonth = new Date(parseInt(ym.slice(0, 4), 10), parseInt(ym.slice(5, 7), 10), 0).getDate();
+    const len = Math.max(chars.length, daysInMonth);
+    let p = 0, a = 0, l = 0, pills = '';
+    for (let idx = 0; idx < len; idx++) {
+      const ch = chars[idx] || ' ';
+      const dStr = ym + '-' + String(idx + 1).padStart(2, '0');
+      const isToday = (dStr === todayYMD) ? ' day-today' : '';
+      if (ch === 'P') { p++; pills += `<span class="day-pill day-P${isToday}" title="${dStr}: Present">${idx+1}<br>P</span>`; }
+      else if (ch === 'A') { a++; pills += `<span class="day-pill day-A${isToday}" title="${dStr}: Absent">${idx+1}<br>A</span>`; }
+      else if (ch === 'L') { l++; pills += `<span class="day-pill day-L${isToday}" title="${dStr}: Leave">${idx+1}<br>L</span>`; }
+      else { pills += `<span class="day-pill day-off${isToday}" title="${dStr}: Off / Unmarked">${idx+1}</span>`; }
+    }
+    return { p, a, l, pills };
+  }
+
+  async function loadAttendance() {
+    const bannerDiv = document.getElementById('todayAttendanceBanner');
+    const currentDiv = document.getElementById('currentMonthSection');
+    const prevDiv = document.getElementById('previousMonthsSection');
+    currentDiv.innerHTML = 'Loading attendance...';
+
+    try {
+      const res = await apiCall(authPayload({ action: 'attendanceMine' }));
+      const todayYMD = getGmt6YMD();
+      const currentYM = todayYMD.slice(0, 7);
+      const todayDayIdx = getGmt6Now().getDate() - 1;
+      const fineRate = (res.info && res.info.fine) ? Number(res.info.fine) : 0;
+
+      const monthMap = {};
+      if (res.ok && res.months) {
+        res.months.forEach(m => {
+          const ym = String(m.month).slice(0, 7);
+          monthMap[ym] = String(m.marks || '');
+        });
+      }
+
+      const curMarks = monthMap[currentYM] || '';
+      const todayChar = curMarks[todayDayIdx] || ' ';
+      let todayBadge = `<span class="today-status-pill" style="background:#edf2f7; color:#4a5568;">Today: Not Marked Yet</span>`;
+      if (todayChar === 'P') todayBadge = `<span class="today-status-pill" style="background:var(--success-bg); color:var(--success);">Today: Present (P)</span>`;
+      else if (todayChar === 'A') todayBadge = `<span class="today-status-pill" style="background:var(--danger-bg); color:var(--danger);">Today: Absent (A)</span>`;
+      else if (todayChar === 'L') todayBadge = `<span class="today-status-pill" style="background:var(--warning-bg); color:var(--warning);">Today: Leave (L)</span>`;
+
+      bannerDiv.innerHTML = `
+        <div class="today-banner">
+          <div>
+            <div style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">TODAY (MOBILE / BANGLADESH TIME)</div>
+            <div class="today-clock" id="liveGmt6Clock">${formatGmt6DateTime()}</div>
+          </div>
+          <div>${todayBadge}</div>
+        </div>
+      `;
+      startGmt6Clock();
+
+      const curParsed = renderMonthPills(currentYM, curMarks, todayYMD);
+      const curWorking = curParsed.p + curParsed.a + curParsed.l;
+      const curPct = curWorking > 0 ? Math.round((curParsed.p / curWorking) * 100) : 0;
+      const curFine = curParsed.a * fineRate;
+
+      currentDiv.innerHTML = `
+        <div class="section-label">Current Month: ${monthLabel(currentYM)}</div>
+        <div class="stat-grid">
+          <div class="stat-box"><div class="stat-val" style="color:var(--success);">${curParsed.p}</div><div class="stat-lbl">Present</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--danger);">${curParsed.a}</div><div class="stat-lbl">Absent</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--warning);">${curParsed.l}</div><div class="stat-lbl">Leave</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--danger);">${curFine} ৳</div><div class="stat-lbl">Month Fine</div></div>
+        </div>
+        <div class="collapse-card">
+          <div class="collapse-btn" style="cursor:default;">
+            <span>${monthLabel(currentYM)} &bull; Rate: ${curPct}%</span>
+            <span class="meta-right">Fine Rate: ${fineRate} ৳/absent</span>
+          </div>
+          <div class="collapse-body">
+            ${curWorking > 0 || curMarks.trim().length > 0
+              ? `<div class="day-pills">${curParsed.pills}</div>`
+              : `<p style="font-size:0.85rem; color:var(--text-muted);">No attendance published yet for ${monthLabel(currentYM)}.</p>`}
+          </div>
+        </div>
+      `;
+
+      const otherYMs = Object.keys(monthMap).filter(ym => ym !== currentYM).sort().reverse();
+      if (otherYMs.length > 0) {
+        let prevHtml = `<div class="section-label">Previous Months (Tap to Expand)</div>`;
+        otherYMs.forEach((ym, idx) => {
+          const parsed = renderMonthPills(ym, monthMap[ym], todayYMD);
+          const wDays = parsed.p + parsed.a + parsed.l;
+          const pct = wDays > 0 ? Math.round((parsed.p / wDays) * 100) : 0;
+          const mFine = parsed.a * fineRate;
+          const cid = 'prev-month-' + idx;
+
+          prevHtml += `
+            <div class="collapse-card">
+              <button type="button" class="collapse-btn" onclick="toggleCollapse('${cid}', this)">
+                <span>📅 ${monthLabel(ym)}</span>
+                <span class="meta-right">
+                  <span>P:${parsed.p} A:${parsed.a} L:${parsed.l} (${pct}%) • Fine: ${mFine}৳</span>
+                  <span class="chevron">▼</span>
+                </span>
+              </button>
+              <div class="collapse-body hidden" id="${cid}">
+                <div class="day-pills">${parsed.pills}</div>
+              </div>
+            </div>
+          `;
+        });
+        prevDiv.innerHTML = prevHtml;
+      } else {
+        prevDiv.innerHTML = '';
+      }
+    } catch (e) {
+      currentDiv.innerHTML = '<p style="color: var(--danger);">Failed to load attendance.</p>';
+    }
+  }
+
+  // ==================== EXAM MARKS (ORGANIZED & COLLAPSIBLE) ====================
+  function normalizeExamInfo(examId, rawName) {
+    const idUp = String(examId || '').toUpperCase().trim();
+    const nm = String(rawName || '').trim();
+    const nmLow = nm.toLowerCase();
+
+    const is2ndYear = idUp.startsWith('Y2') || nmLow.includes('2nd year') || nmLow.includes('xii');
+    const yearPrefix = is2ndYear ? '2nd Year • ' : (idUp.startsWith('Y1') || nmLow.includes('1st year') || nmLow.includes('xi') ? '1st Year • ' : '');
+
+    if (idUp === 'W1' || idUp === 'Y1_W1' || idUp === 'Y2_W1' || nmLow.includes('1st weekly') || nmLow.includes('weekly test 1')) {
+      return { term: yearPrefix + 'Before Mid-Term', title: nm || '1st Weekly Test', order: is2ndYear ? 11 : 1, isWeekly: true };
+    }
+    if (idUp === 'W2' || idUp === 'Y1_W2' || idUp === 'Y2_W2' || nmLow.includes('2nd weekly') || nmLow.includes('weekly test 2')) {
+      return { term: yearPrefix + 'Before Mid-Term', title: nm || '2nd Weekly Test', order: is2ndYear ? 12 : 2, isWeekly: true };
+    }
+    if (idUp === 'HY' || idUp === 'MT' || nmLow.includes('mid') || nmLow.includes('half yearly')) {
+      return { term: yearPrefix + 'Mid-Term Examination', title: nm || 'Mid Term / Half Yearly', order: is2ndYear ? 13 : 3, isWeekly: false };
+    }
+    if (idUp === 'W3' || (nmLow.includes('after') && nmLow.includes('1st'))) {
+      return { term: yearPrefix + 'After Mid-Term', title: nm || '1st Weekly Test (After Mid-Term)', order: is2ndYear ? 14 : 4, isWeekly: true };
+    }
+    if (idUp === 'W4' || (nmLow.includes('after') && nmLow.includes('2nd'))) {
+      return { term: yearPrefix + 'After Mid-Term', title: nm || '2nd Weekly Test (After Mid-Term)', order: is2ndYear ? 15 : 5, isWeekly: true };
+    }
+    if (idUp === 'AN' || nmLow.includes('annual') || nmLow.includes('final') || nmLow.includes('test exam')) {
+      return { term: yearPrefix + 'Annual Examination', title: nm || 'Annual Exam', order: is2ndYear ? 16 : 6, isWeekly: false };
+    }
+    return { term: yearPrefix + 'Other Exams', title: nm || examId, order: 20, isWeekly: nmLow.includes('weekly') };
+  }
+
+  async function loadMarks() {
+    const marksDiv = document.getElementById('marksList');
+    marksDiv.innerHTML = 'Loading exam marks...';
+    try {
+      const res = await apiCall(authPayload({ action: 'marksMine' }));
+      if (res.ok && res.marks && res.marks.length > 0) {
+        const configExams = {};
+        if (res.config && res.config.exams) {
+          res.config.exams.forEach(e => { configExams[e.id] = e; });
+        }
+
+        const grouped = {};
+        res.marks.forEach(m => {
+          const cfgE = configExams[m.exam];
+          const info = normalizeExamInfo(m.exam, cfgE ? cfgE.name : m.exam);
+          const groupKey = info.term + '||' + info.title;
+          if (!grouped[groupKey]) {
+            grouped[groupKey] = {
+              term: info.term,
+              title: info.title,
+              order: info.order,
+              isWeekly: info.isWeekly,
+              subjects: {}
+            };
+          }
+          const subjSpec = cfgE && cfgE.subjects ? cfgE.subjects[m.subject] : null;
+          const parts = m.parts || {};
+          const partFull = Number(parts.Full || parts.full || 0);
+          const partPass = Number(parts.Pass || parts.pass || 0);
+          const maxMark = partFull > 0 ? partFull : (subjSpec ? Number(subjSpec.total || 0) : (info.isWeekly ? 20 : 100));
+          const passMark = partPass > 0 ? partPass : (subjSpec && Number(subjSpec.pass) > 0 ? Number(subjSpec.pass) : (info.isWeekly ? 8 : 33));
+
+          grouped[groupKey].subjects[m.subject] = {
+            subject: m.subject,
+            parts: parts,
+            total: m.total,
+            passMark: passMark,
+            maxMark: maxMark
+          };
+        });
+
+        const examList = Object.values(grouped).sort((a, b) => a.order - b.order);
+        let html = '';
+        let lastTerm = '';
+
+        examList.forEach((ex, idx) => {
+          if (ex.term !== lastTerm) {
+            html += `<div class="term-header">${escapeHtml(ex.term)}</div>`;
+            lastTerm = ex.term;
+          }
+
+          const subjRows = Object.values(ex.subjects);
+          const sumObtained = subjRows.reduce((acc, s) => acc + (Number(s.total) || 0), 0);
+          const cid = 'exam-card-' + idx;
+
+          html += `
+            <div class="collapse-card">
+              <button type="button" class="collapse-btn" onclick="toggleCollapse('${cid}', this)">
+                <span>📝 ${escapeHtml(ex.title)}</span>
+                <span class="meta-right">
+                  <span>${subjRows.length} ${subjRows.length === 1 ? 'Subject' : 'Subjects'} &bull; Total: ${sumObtained}</span>
+                  <span class="chevron ${idx === 0 ? 'open' : ''}">▼</span>
+                </span>
+              </button>
+              <div class="collapse-body ${idx === 0 ? '' : 'hidden'}" id="${cid}">
+                <div class="table-container">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Subject</th>
+                        <th>Marks</th>
+                        <th>Obtained</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${subjRows.map(item => {
+                        const allEntries = Object.entries(item.parts || {});
+                        const isAb = allEntries.some(([k, v]) => String(v).toUpperCase() === 'AB');
+                        const componentEntries = allEntries.filter(([k]) => !['Full', 'full', 'Pass', 'pass', 'Marks', 'marks'].includes(k));
+                        let marksDisplay = `${item.total} / ${item.maxMark}`;
+                        if (componentEntries.length > 0) {
+                          marksDisplay = componentEntries.map(([k, v]) => `${k}: ${v}`).join(', ');
+                        }
+                        let statusHtml = '';
+                        if (isAb) {
+                          statusHtml = '<span class="fail-tag">Absent</span>';
+                        } else {
+                          statusHtml = Number(item.total) >= item.passMark
+                            ? '<span class="pass-tag">Pass</span>'
+                            : '<span class="fail-tag">Fail</span>';
+                        }
+                        return `
+                          <tr>
+                            <td><strong>${escapeHtml(item.subject)}</strong></td>
+                            <td>${escapeHtml(marksDisplay)}</td>
+                            <td><strong>${item.total}</strong></td>
+                            <td>${statusHtml}</td>
+                          </tr>
+                        `;
+                      }).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          `;
+        });
+
+        marksDiv.innerHTML = html;
+      } else {
+        marksDiv.innerHTML = '<p style="color: var(--text-muted); font-size: 0.9rem;">No exam marks published yet.</p>';
+      }
+    } catch (e) {
+      marksDiv.innerHTML = '<p style="color: var(--danger);">Failed to load marks.</p>';
+    }
+  }
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/[&<>"']/g, m => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[m]));
+  }
+
+  function escapeAttr(str) {
+    return String(str || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+  }
+</script>
+</body>
+</html>
